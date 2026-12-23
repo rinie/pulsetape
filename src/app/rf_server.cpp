@@ -9,6 +9,7 @@
 #include <Preferences.h>
 #include <WebServer.h>
 #include <WiFi.h>
+#include <esp_system.h>
 #include "event_log.h"
 
 static const char*  hostname       = "pulsetape";
@@ -27,16 +28,31 @@ static void handleScanRf() {
   server.send(200, "application/json", json.c_str());
 }
 
+// Why the board last started. The ESP32 cannot tell its reset button (or a
+// reset over USB) from power being applied: both are "poweron".
+static const char* resetReason() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON:  return "poweron";
+    case ESP_RST_SW:       return "software";
+    case ESP_RST_PANIC:    return "panic";
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:      return "watchdog";
+    case ESP_RST_BROWNOUT: return "brownout";
+    default:               return "unknown";
+  }
+}
+
 static void handleStatus() {
   xSemaphoreTake(eventsLock, portMAX_DELAY);
   const uint32_t seq = events.lastSeq();
   xSemaphoreGive(eventsLock);
-  char buf[160];
+  char buf[200];
   snprintf(buf, sizeof(buf),
            "{\"app\":\"pulsetape\",\"built\":\"" __DATE__ " " __TIME__ "\",\"uptimeMs\":%lu,"
-           "\"freeHeap\":%lu,\"wifiRssi\":%d,\"rfSeq\":%lu}",
-           (unsigned long)millis(), (unsigned long)ESP.getFreeHeap(), (int)WiFi.RSSI(),
-           (unsigned long)seq);
+           "\"resetReason\":\"%s\",\"freeHeap\":%lu,\"wifiRssi\":%d,\"rfSeq\":%lu}",
+           (unsigned long)millis(), resetReason(), (unsigned long)ESP.getFreeHeap(),
+           (int)WiFi.RSSI(), (unsigned long)seq);
   server.send(200, "application/json", buf);
 }
 
@@ -70,6 +86,7 @@ static void httpTask(void*) {
 }
 
 void rfServerBegin() {
+  Serial.printf("Last reset: %s\n", resetReason());
   eventsLock = xSemaphoreCreateMutex();
 
   Preferences prefs;
