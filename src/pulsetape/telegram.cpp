@@ -122,10 +122,18 @@ static bool weakSignal(const RawTelegram& t, const TelegramConfig& cfg) {
 }
 
 RawTelegram* RepeatDetector::takeExpired(const TelegramConfig& cfg, uint32_t nowUs) {
-  for (uint8_t i = 0; i < REPEAT_RING_SIZE; i++) {
-    RawTelegram* r = &ring[i];
-    if (r->nibbleCount == 0 || r->released) continue;
-    if ((nowUs - r->timestampUs) <= cfg.repeatWindowUs) continue;  // window still open
+  for (;;) {
+    // Take the one heard longest ago first, so that after quick presses of
+    // different buttons the last event is the last command.
+    RawTelegram* r = nullptr;
+    for (uint8_t i = 0; i < REPEAT_RING_SIZE; i++) {
+      RawTelegram* c = &ring[i];
+      if (c->nibbleCount == 0 || c->released) continue;
+      const uint32_t age = nowUs - c->timestampUs;
+      if (age <= cfg.repeatWindowUs) continue;  // window still open
+      if (r == nullptr || age > nowUs - r->timestampUs) r = c;
+    }
+    if (r == nullptr) return nullptr;
 
     // Strong signal -> trust at repeatMinCount; weak -> demand strictRepeatCount.
     uint8_t needed = weakSignal(*r, cfg) ? cfg.strictRepeatCount : cfg.repeatMinCount;
@@ -137,5 +145,4 @@ RawTelegram* RepeatDetector::takeExpired(const TelegramConfig& cfg, uint32_t now
     // Expired without enough repeats to clear its confidence bar (or SECOND mode): retire.
     r->nibbleCount = 0;
   }
-  return nullptr;
 }

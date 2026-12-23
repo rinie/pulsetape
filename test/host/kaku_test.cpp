@@ -155,6 +155,22 @@ int main() {
   check("newkaku unit 2 then 1", sent.size() == 2 ? sent[0] + " " + sent[1] : "wrong count",
         "proto=newkaku;id=2000001;unit=2;cmd=on proto=newkaku;id=2000001;unit=1;cmd=on");
 
+  // --- Alternating presses: one event each, the last command last ---
+  const Pulses offFrame = fixedFrame(ok + "0101", 320, 1024);
+  const Pulses onFrame  = fixedFrame(ok + "0110", 320, 1024);
+  sent.clear();
+  transmit(onFrame, 5, 100);
+  transmit(offFrame, 5, 100);
+  transmit(onFrame, 5);
+  check("on off on ends with on", sent.size() == 2 ? sent[0] + " " + sent[1] : "wrong count",
+        "proto=kaku;house=C;unit=3;cmd=off proto=kaku;house=C;unit=3;cmd=on");
+  sent.clear();
+  transmit(offFrame, 5, 100);
+  transmit(onFrame, 5, 100);
+  transmit(offFrame, 5);
+  check("off on off ends with off", sent.size() == 2 ? sent[0] + " " + sent[1] : "wrong count",
+        "proto=kaku;house=C;unit=3;cmd=on proto=kaku;house=C;unit=3;cmd=off");
+
   printf(failures ? "%d FAILED\n" : "all passed\n", failures);
   return failures ? 1 : 0;
 }

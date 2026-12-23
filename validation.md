@@ -84,12 +84,12 @@ presses was lost. `TAIL_TRIM_PAIRS` is now 0; the 21 telegrams logged since then
 all have clean endings, and quick on/off presses of old KAKU C2 now arrive as two
 events (`…665` off, `…666` on).
 
-Open:
-- **Order within the window.** Pressing on/off/on/off quickly gives one "on" and one
-  "off" with high repeat counts (20 and 24). `takeExpired` releases them in ring
-  order, not by time, so the last line need not be the last command. Fix this
-  before a consumer relies on the state.
-- Weak signals from a distance are not checked yet.
+**Order within the window.** Pressing on/off/on/off quickly gives one "on" and one
+"off" with high repeat counts (20 and 24), not four events. `takeExpired` now
+releases them by the time they were last heard, so the last line is the last
+command (host test; before, it was ring order).
+
+Open: weak signals from a distance are not checked yet.
 
 ## Next steps
 

@@ -106,7 +106,8 @@ class RepeatDetector {
   // forwarded later, by takeExpired).
   bool offer(RawTelegram& t, const TelegramConfig& cfg, uint32_t nowUs);
 
-  // Drain the next telegram whose repeat window has closed and that should fire a
+  // Drain the next telegram, in order of when it was last heard, whose repeat
+  // window has closed and that should fire a
   // "released" event (FORWARD_LAST/_BOTH, repeatCount >= min). Sets its
   // event = TELEGRAM_RELEASED and repeatCount = the true total. Returns nullptr
   // when none remain. Call repeatedly (e.g. each frame/idle tick) with the current
