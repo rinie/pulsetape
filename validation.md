@@ -91,14 +91,17 @@ command (host test; before, it was ring order).
 
 Open: weak signals from a distance are not checked yet.
 
+**`/scan/rf` over WiFi.** While the T3 was polled about 10 times a second (935 requests, no
+errors, slowest 0.16 s), all 17 presses on the serial line also arrived over HTTP, in
+the same order and with the same repeat counts. Single presses kept their usual 4
+(NewKAKU) or 5 (old KAKU) repeats, so serving requests did not cost any frames.
+
 ## Next steps
 
 1. **Protocol decoders** (`src/decode/`): Oregon/Manchester sensors.
-2. **Output transport** — the T3's ESP32 is both capture and WiFi host, so it can
-   serve decoded events as JSON over **HTTP**, in the style of meterkast-proxy's
-   `/scan/ble`. Keep a short list of recent events with sequence numbers, so a
-   polling client does not miss a press. (The original COBS/UART split was for the
-   RP2040+ESP32 SenseCAP; keep that for that target.)
+2. **A client for `/scan/rf`** — the T3 serves decoded presses as JSON over HTTP
+   (see the README). Next: an adapter in meterkast-dns that polls it and names the
+   remotes. (The COBS/UART link stays the plan for the RP2040+ESP32 SenseCAP.)
 3. **TX / replay** via the SX1276 (replaces the STX882).
 4. **Long HVAC frames** — bump `PSI_MAX_NIBBLES`/`TELEGRAM_MAX_PULSES` + RMT blocks
    for 424-bit+ protocols (`long_packets.md`).
