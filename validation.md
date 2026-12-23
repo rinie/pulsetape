@@ -67,7 +67,7 @@ degenerate-noise reject · RMT 128-edge cap lifted.
 
 ## Decoded live (2026-12-23)
 
-Same board, `src/decode/kaku.*`, real remotes. All 46 logged telegrams decoded.
+Same board, `src/decode/kaku.*`, real remotes. All 54 logged telegrams decoded.
 With `TAIL_TRIM_PAIRS 2` (33 telegrams):
 
 | Remote | Seen |
@@ -80,11 +80,16 @@ With `TAIL_TRIM_PAIRS 2` (33 telegrams):
 the endings seemed to wobble. Those pairs are the command: on/off for old KAKU,
 half the button bits for EV1527, the last unit bit for NewKAKU. Old KAKU C3 on and
 C3 off gave the same trimmed code (`56555655566`), so the second of two quick
-presses was lost. `TAIL_TRIM_PAIRS` is now 0; the 13 telegrams logged since then
-all have clean endings.
+presses was lost. `TAIL_TRIM_PAIRS` is now 0; the 21 telegrams logged since then
+all have clean endings, and quick on/off presses of old KAKU C2 now arrive as two
+events (`…665` off, `…666` on).
 
-Still to check on the board: quick presses of two different buttons (the host test
-covers them), and weak signals from a distance.
+Open:
+- **Order within the window.** Pressing on/off/on/off quickly gives one "on" and one
+  "off" with high repeat counts (20 and 24). `takeExpired` releases them in ring
+  order, not by time, so the last line need not be the last command. Fix this
+  before a consumer relies on the state.
+- Weak signals from a distance are not checked yet.
 
 ## Next steps
 
