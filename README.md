@@ -51,7 +51,41 @@ proto=kaku;house=C;unit=3;cmd=on
 proto=ev1527;id=044AB;data=1
 ```
 
-Units count from 1 (0 on air). Host tests, no board needed:
+Units count from 1 (0 on air).
+
+### JSON over HTTP (ESP32)
+
+Send this line once over USB serial (115200 baud; the same command as
+meterkast-proxy). The board stores it in its own flash, not in this repo, and
+reboots:
+
+```
+wifi:{"ssid":"...","password":"..."}
+```
+
+`wifi:clear` removes it. Without WiFi everything else works as before.
+
+| Endpoint | Returns |
+|---|---|
+| `GET http://pulsetape.local/scan/rf?since=<seq>` | `{boot, seq, events}`: the last 32 decoded presses after `since`, oldest first |
+| `GET /status` | `{app, built, uptimeMs, freeHeap, wifiRssi, rfSeq}` |
+
+```json
+{"boot":"5F3A91C2","seq":57,"events":[
+  {"seq":57,"ageMs":1240,"repeats":4,"proto":"newkaku","id":"087974E","unit":3,"cmd":"on"}]}
+```
+
+A client keeps the last `seq` and sends it as `since`. A changed `boot` means the
+numbering restarted; a jump in `seq` means presses were missed. NewKAKU group
+commands have `"group":true` instead of `unit`, dim has a `level`, and EV1527 has
+`data` instead of `unit` and `cmd`. An event appears about a second after the
+button is released. There is no login: anyone on the network can read it.
+
+The Arduino IDE also needs the **ArduinoJson** library (v7).
+
+### Host tests
+
+No board needed:
 
 ```sh
 cmake -S test/host -B build-host

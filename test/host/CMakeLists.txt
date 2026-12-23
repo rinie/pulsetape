@@ -1,4 +1,4 @@
-# Host tests for the hardware-free layers (src/pulsetape, src/decode):
+# Host tests for the hardware-free code (src/pulsetape, src/decode, event log):
 #   cmake -S test/host -B <build dir>
 #   cmake --build <build dir> --config Debug
 #   ctest --test-dir <build dir> -C Debug --output-on-failure
@@ -14,11 +14,16 @@ add_executable(kaku_test
   ${ROOT}/src/pulsetape/capture_iface.cpp
   ${ROOT}/src/pulsetape/psi.cpp
   ${ROOT}/src/pulsetape/telegram.cpp)
-if(MSVC)
-  target_compile_options(kaku_test PRIVATE /W4)
-else()
-  target_compile_options(kaku_test PRIVATE -Wall -Wextra)
-endif()
+add_executable(event_log_test
+  event_log_test.cpp
+  ${ROOT}/src/app/event_log.cpp)
 
 enable_testing()
-add_test(NAME kaku_test COMMAND kaku_test)
+foreach(name kaku_test event_log_test)
+  if(MSVC)
+    target_compile_options(${name} PRIVATE /W4)
+  else()
+    target_compile_options(${name} PRIVATE -Wall -Wextra)
+  endif()
+  add_test(NAME ${name} COMMAND ${name})
+endforeach()

@@ -39,6 +39,7 @@ static TelegramConfig cfg = {
 #if defined(ARDUINO_ARCH_ESP32)
 
 #include "src/capture/rmt/rmt_capture.h"
+#include "src/app/rf_server.h"
 #if USE_SX1278_FRONTEND
 #include "src/radio/sx1278_ook.h"
 #endif
@@ -60,6 +61,7 @@ static uint32_t ledOffAt = 0;   // millis() deadline to switch the LED back off
 // every output the board offers — serial always, OLED + LED when the board has them.
 static void telegramSink(const RawTelegram& t, void*) {
   debugPrintTelegram(t);
+  rfServerAdd(t);
 #if defined(BOARD_HAS_OLED)
   oledShowTelegram(t);
 #endif
@@ -97,6 +99,8 @@ void setup() {
   digitalWrite(ONBOARD_LED, LOW);
 #endif
 
+  rfServerBegin();
+
   capture.begin(RF_DATA_PIN);
   Serial.print("RMT capture on GPIO"); Serial.print(RF_DATA_PIN);
   Serial.println(" -> FrameAssembler (psNibbleIndex + repeat detection)");
@@ -105,6 +109,7 @@ void setup() {
 void loop() {
   CaptureEvent ev = capture.next();   // bounded-blocking read of the RMT ring buffer
   assembler.onEvent(ev, micros());    // generic core works in microseconds throughout
+  rfServerSerialLoop();
 
 #ifdef ONBOARD_LED
   if (ledOffAt != 0 && (int32_t)(millis() - ledOffAt) >= 0) {
