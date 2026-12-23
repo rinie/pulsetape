@@ -67,12 +67,23 @@ degenerate-noise reject · RMT 128-edge cap lifted.
 
 ## Next steps
 
-1. **Protocol decoders** (`src/decode/`): NewKAKU, old KAKU, EV1527/PT2262 →
-   device id + command (NewKAKU's `s` bits are Manchester — decode to the 32-bit
-   address/unit/on-off). Then Oregon/Manchester sensors.
-2. **Output transport** — the T3's ESP32 is both capture and WiFi host, so it can
-   go capture → decode → **MQTT / Home Assistant** directly (the original
-   COBS/UART split was for the RP2040+ESP32 SenseCAP; keep that for that target).
-3. **TX / replay** via the SX1276 (replaces the STX882).
-4. **Long HVAC frames** — bump `PSI_MAX_NIBBLES`/`TELEGRAM_MAX_PULSES` + RMT blocks
+1. **Tail trim hides the command.** The fingerprint drops the last two pairs
+   (`TAIL_TRIM_PAIRS 2`). In a 24-bit code those are the last two bits: on/off for
+   old KAKU, half the button bits for EV1527. In NewKAKU they are the last unit
+   bit. So "off" then "on" within the 800 ms repeat window counts as one press and
+   only the first is reported (reproduced on the host; with trim 0 both arrive).
+   The Sonoff "wobble" that led to the trim may have been two different buttons:
+   check on hardware before changing it.
+2. **Protocol decoders** (`src/decode/`): NewKAKU, old KAKU and EV1527/PT2262 are
+   built (`kaku.h`), tested on the host against the codes above, not yet on the
+   board. The log above lacks the last two pairs, so the unit (3 or 4), the old
+   KAKU on/off and the Sonoff button still need a live check. Then
+   Oregon/Manchester sensors.
+3. **Output transport** — the T3's ESP32 is both capture and WiFi host, so it can
+   serve decoded events as JSON over **HTTP**, in the style of meterkast-proxy's
+   `/scan/ble`. Keep a short list of recent events with sequence numbers, so a
+   polling client does not miss a press. (The original COBS/UART split was for the
+   RP2040+ESP32 SenseCAP; keep that for that target.)
+4. **TX / replay** via the SX1276 (replaces the STX882).
+5. **Long HVAC frames** — bump `PSI_MAX_NIBBLES`/`TELEGRAM_MAX_PULSES` + RMT blocks
    for 424-bit+ protocols (`long_packets.md`).

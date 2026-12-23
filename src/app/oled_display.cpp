@@ -4,6 +4,7 @@
 
 #include "oled_display.h"
 #include "../board/board.h"
+#include "../decode/kaku.h"
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
@@ -88,6 +89,16 @@ void oledShowTelegram(const RawTelegram& t) {
         if (i == 20) { disp.setCursor(0, 40); }
         if (t.nibbles[i] < 0x10) disp.print('0');
         disp.print(t.nibbles[i], HEX);
+    }
+
+    // Known switch protocol: its fields wrap over the last three rows,
+    // replacing the third row of nibbles.
+    DecodedSwitch decoded;
+    if (decodeSwitch(t, decoded)) {
+        char fields[64];
+        formatSwitch(decoded, fields, sizeof(fields));
+        disp.setCursor(0, 40);
+        disp.print(fields + 6);   // without "proto="
     }
 
     disp.display();

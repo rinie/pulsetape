@@ -40,6 +40,25 @@ the board to match (ESP32 → LilyGO, RP2040 → SenseCAP) or honours an explici
 Future work slots (stub headers): `src/link/cobs_uart.h`,
 `src/decode/manchester.h`, `src/capture/tx_pio/tx_pio.h`.
 
+### Decoded switches
+
+`src/decode/kaku.h` recognises NewKAKU, old KAKU (code wheel) and 24-bit
+EV1527/PT2262 codes (Sonoff 433). The serial line then also carries, for example:
+
+```
+proto=newkaku;id=087974E;unit=3;cmd=off
+proto=kaku;house=C;unit=3;cmd=on
+proto=ev1527;id=044AB;data=1
+```
+
+Units count from 1 (0 on air). Host tests, no board needed:
+
+```sh
+cmake -S test/host -B build-host
+cmake --build build-host --config Debug
+ctest --test-dir build-host -C Debug --output-on-failure
+```
+
 ## Build & flash
 
 ### Arduino IDE
