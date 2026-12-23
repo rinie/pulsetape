@@ -36,7 +36,9 @@
 #define MIN_PULSES 8          // fewer pulses than this is noise, not a telegram
 #define REPEAT_MIN_COUNT 2    // identical frames required before forwarding
 #define REPEAT_WINDOW_US 800000UL  // 800 ms — frames within this window count as repeats
-#define TAIL_TRIM_PAIRS 2     // trailing nibble pairs dropped from the fingerprint
+#define TAIL_TRIM_PAIRS 0   // trailing nibble pairs dropped from the fingerprint. Keep 0:
+                            // the last pairs are on/off, button or unit bits, so trimming
+                            // merges quick presses of different buttons (validation.md)
 #define MAX_CLASS_PCT 90      // reject if one timing class is >= this % (kept at 90:
                               // real KAKU is ~75% in its short class)
 #define FORWARD_MODE FORWARD_LAST  // true repeat total at window close (or _SECOND / _BOTH)

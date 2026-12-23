@@ -73,11 +73,11 @@ static std::vector<std::string> sent;
 static void sink(const RawTelegram& t, void*) {
   sent.push_back(decode(Pulses(t.pulses, t.pulses + t.count)));
 }
-static void transmit(const Pulses& p, int times) {
-  static TelegramConfig cfg = {100, 32000, 8, 2, 800000, 2, 90, FORWARD_LAST, 8, 300000, 3};
+// `pauseMs` of silence follows; less than the 800 ms window keeps it open.
+static void transmit(const Pulses& p, int times, uint32_t pauseMs = 900) {
+  static TelegramConfig cfg = {100, 32000, 8, 2, 800000, 0, 90, FORWARD_LAST, 8, 300000, 3};
   static FrameAssembler assembler(cfg, 8000, sink, nullptr);
   static uint32_t now = 1000000;
-  sent.clear();
   for (int n = 0; n < times; n++) {
     for (uint16_t us : p) { now += us; assembler.onEvent({CaptureEvent::duration, us}, now); }
     now += 256;                                               // the unpaired stop pulse
@@ -85,7 +85,7 @@ static void transmit(const Pulses& p, int times) {
     now += 10000;
     assembler.onEvent({CaptureEvent::frameGap, 0}, now);
   }
-  now += 900000;
+  now += pauseMs * 1000;
   assembler.onEvent({CaptureEvent::frameGap, 0}, now);
 }
 
@@ -134,12 +134,26 @@ int main() {
   check("empty", decode(Pulses()), "none");
 
   // --- End to end, through quantiser, filter and repeat detector ---
+  sent.clear();
   transmit(newKakuFrame(gapsOf(addr + "010000")), 4);
   check("assembler newkaku", sent.size() == 1 ? sent[0] : "wrong count",
         "proto=newkaku;id=2000001;unit=1;cmd=on");
+  sent.clear();
   transmit(fixedFrame(ok + "0110", 320, 1024), 4);
   check("assembler old kaku", sent.size() == 1 ? sent[0] : "wrong count",
         "proto=kaku;house=C;unit=3;cmd=on");
+
+  // --- Quick presses that differ only in the last pairs stay separate ---
+  sent.clear();
+  transmit(fixedFrame(ok + "0101", 320, 1024), 5, 300);
+  transmit(fixedFrame(ok + "0110", 320, 1024), 5);
+  check("kaku off then on", sent.size() == 2 ? sent[0] + " " + sent[1] : "wrong count",
+        "proto=kaku;house=C;unit=3;cmd=off proto=kaku;house=C;unit=3;cmd=on");
+  sent.clear();
+  transmit(newKakuFrame(gapsOf(addr + "010001")), 4, 300);
+  transmit(newKakuFrame(gapsOf(addr + "010000")), 4);
+  check("newkaku unit 2 then 1", sent.size() == 2 ? sent[0] + " " + sent[1] : "wrong count",
+        "proto=newkaku;id=2000001;unit=2;cmd=on proto=newkaku;id=2000001;unit=1;cmd=on");
 
   printf(failures ? "%d FAILED\n" : "all passed\n", failures);
   return failures ? 1 : 0;
