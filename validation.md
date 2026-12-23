@@ -91,6 +91,11 @@ command (host test; before, it was ring order).
 
 Open: weak signals from a distance are not checked yet.
 
+**`/scan/rf` over WiFi.** While the T3 was polled about 10 times a second (935 requests, no
+errors, slowest 0.16 s), all 17 presses on the serial line also arrived over HTTP, in
+the same order and with the same repeat counts. Single presses kept their usual 4
+(NewKAKU) or 5 (old KAKU) repeats, so serving requests did not cost any frames.
+
 ## Next steps
 
 1. **Protocol decoders** (`src/decode/`): Oregon/Manchester sensors.
