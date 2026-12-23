@@ -68,7 +68,7 @@ wifi:{"ssid":"...","password":"..."}
 | Endpoint | Returns |
 |---|---|
 | `GET http://pulsetape.local/scan/rf?since=<seq>` | `{boot, seq, events}`: the last 32 decoded presses after `since`, oldest first |
-| `GET /status` | `{app, built, uptimeMs, freeHeap, wifiRssi, rfSeq}` |
+| `GET /status` | `{app, built, uptimeMs, resetReason, freeHeap, wifiRssi, rfSeq}`. `resetReason` is `poweron` (also the reset button), `software`, `panic`, `watchdog`, `brownout` or `unknown` |
 
 ```json
 {"boot":"5F3A91C2","seq":57,"events":[
