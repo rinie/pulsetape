@@ -8,7 +8,8 @@
 #include "../pulsetape/telegram.h"
 
 // Print one telegram:
-//   RF;count=N;repeats=R;nibbles=<hex>;pulses=p1,p2,...
+//   RF;count=N;repeats=R;state=...[;proto=...;<decoded fields>];micros=[...];...
+// The proto fields appear only for a known switch protocol (src/decode/kaku.h).
 void debugPrintTelegram(const RawTelegram& t);
 
 #endif // PULSETAPE_DEBUG_SINK_H

@@ -2,6 +2,7 @@
 
 #include "debug_sink.h"
 #include <Arduino.h>
+#include "../decode/kaku.h"
 
 // The data-bearing side(s) depend on modulation:
 //   PSI_DATA_PS — both pulse and space carry bits,
@@ -75,6 +76,15 @@ void debugPrintTelegram(const RawTelegram& t) {
   Serial.print(";state=");
   Serial.print(t.event == TELEGRAM_PRESSED ? "pressed"
              : t.event == TELEGRAM_RELEASED ? "released" : "?");
+
+  // Decoded switch fields, only when the frame is a known protocol.
+  DecodedSwitch decoded;
+  if (decodeSwitch(t, decoded)) {
+    char fields[64];
+    formatSwitch(decoded, fields, sizeof(fields));
+    Serial.print(';');
+    Serial.print(fields);
+  }
 
   // micros: pulse length per index value, ascending ranges (position = index).
   Serial.print(";micros=[");

@@ -65,14 +65,40 @@ psNibbleIndex integration · duration normalization · one-event-per-telegram ·
 tail-trim · micros/counts output · psix/psi naming · `mod` p/s/ps detection ·
 degenerate-noise reject · RMT 128-edge cap lifted.
 
+## Decoded live (2026-12-23)
+
+Same board, `src/decode/kaku.*`, real remotes. All 54 logged telegrams decoded.
+With `TAIL_TRIM_PAIRS 2` (33 telegrams):
+
+| Remote | Seen |
+|---|---|
+| NewKAKU `087974E` | units 1-3, on and off, group off |
+| Old KAKU, house C | units 1-3, on and off |
+| EV1527 (Sonoff) `044AB` | data 1 |
+
+**Tail trim removed.** The fingerprint used to drop its last two pairs because
+the endings seemed to wobble. Those pairs are the command: on/off for old KAKU,
+half the button bits for EV1527, the last unit bit for NewKAKU. Old KAKU C3 on and
+C3 off gave the same trimmed code (`56555655566`), so the second of two quick
+presses was lost. `TAIL_TRIM_PAIRS` is now 0; the 21 telegrams logged since then
+all have clean endings, and quick on/off presses of old KAKU C2 now arrive as two
+events (`…665` off, `…666` on).
+
+**Order within the window.** Pressing on/off/on/off quickly gives one "on" and one
+"off" with high repeat counts (20 and 24), not four events. `takeExpired` now
+releases them by the time they were last heard, so the last line is the last
+command (host test; before, it was ring order).
+
+Open: weak signals from a distance are not checked yet.
+
 ## Next steps
 
-1. **Protocol decoders** (`src/decode/`): NewKAKU, old KAKU, EV1527/PT2262 →
-   device id + command (NewKAKU's `s` bits are Manchester — decode to the 32-bit
-   address/unit/on-off). Then Oregon/Manchester sensors.
+1. **Protocol decoders** (`src/decode/`): Oregon/Manchester sensors.
 2. **Output transport** — the T3's ESP32 is both capture and WiFi host, so it can
-   go capture → decode → **MQTT / Home Assistant** directly (the original
-   COBS/UART split was for the RP2040+ESP32 SenseCAP; keep that for that target).
+   serve decoded events as JSON over **HTTP**, in the style of meterkast-proxy's
+   `/scan/ble`. Keep a short list of recent events with sequence numbers, so a
+   polling client does not miss a press. (The original COBS/UART split was for the
+   RP2040+ESP32 SenseCAP; keep that for that target.)
 3. **TX / replay** via the SX1276 (replaces the STX882).
 4. **Long HVAC frames** — bump `PSI_MAX_NIBBLES`/`TELEGRAM_MAX_PULSES` + RMT blocks
    for 424-bit+ protocols (`long_packets.md`).
