@@ -65,25 +65,35 @@ psNibbleIndex integration · duration normalization · one-event-per-telegram ·
 tail-trim · micros/counts output · psix/psi naming · `mod` p/s/ps detection ·
 degenerate-noise reject · RMT 128-edge cap lifted.
 
+## Decoded live (2026-12-23)
+
+Same board, `src/decode/kaku.*`, real remotes. All 46 logged telegrams decoded.
+With `TAIL_TRIM_PAIRS 2` (33 telegrams):
+
+| Remote | Seen |
+|---|---|
+| NewKAKU `087974E` | units 1-3, on and off, group off |
+| Old KAKU, house C | units 1-3, on and off |
+| EV1527 (Sonoff) `044AB` | data 1 |
+
+**Tail trim removed.** The fingerprint used to drop its last two pairs because
+the endings seemed to wobble. Those pairs are the command: on/off for old KAKU,
+half the button bits for EV1527, the last unit bit for NewKAKU. Old KAKU C3 on and
+C3 off gave the same trimmed code (`56555655566`), so the second of two quick
+presses was lost. `TAIL_TRIM_PAIRS` is now 0; the 13 telegrams logged since then
+all have clean endings.
+
+Still to check on the board: quick presses of two different buttons (the host test
+covers them), and weak signals from a distance.
+
 ## Next steps
 
-1. **Tail trim hides the command.** The fingerprint drops the last two pairs
-   (`TAIL_TRIM_PAIRS 2`). In a 24-bit code those are the last two bits: on/off for
-   old KAKU, half the button bits for EV1527. In NewKAKU they are the last unit
-   bit. So "off" then "on" within the 800 ms repeat window counts as one press and
-   only the first is reported (reproduced on the host; with trim 0 both arrive).
-   The Sonoff "wobble" that led to the trim may have been two different buttons:
-   check on hardware before changing it.
-2. **Protocol decoders** (`src/decode/`): NewKAKU, old KAKU and EV1527/PT2262 are
-   built (`kaku.h`), tested on the host against the codes above, not yet on the
-   board. The log above lacks the last two pairs, so the unit (3 or 4), the old
-   KAKU on/off and the Sonoff button still need a live check. Then
-   Oregon/Manchester sensors.
-3. **Output transport** — the T3's ESP32 is both capture and WiFi host, so it can
+1. **Protocol decoders** (`src/decode/`): Oregon/Manchester sensors.
+2. **Output transport** — the T3's ESP32 is both capture and WiFi host, so it can
    serve decoded events as JSON over **HTTP**, in the style of meterkast-proxy's
    `/scan/ble`. Keep a short list of recent events with sequence numbers, so a
    polling client does not miss a press. (The original COBS/UART split was for the
    RP2040+ESP32 SenseCAP; keep that for that target.)
-4. **TX / replay** via the SX1276 (replaces the STX882).
-5. **Long HVAC frames** — bump `PSI_MAX_NIBBLES`/`TELEGRAM_MAX_PULSES` + RMT blocks
+3. **TX / replay** via the SX1276 (replaces the STX882).
+4. **Long HVAC frames** — bump `PSI_MAX_NIBBLES`/`TELEGRAM_MAX_PULSES` + RMT blocks
    for 424-bit+ protocols (`long_packets.md`).
