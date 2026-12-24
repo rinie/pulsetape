@@ -101,6 +101,7 @@ void rfServerBegin() {
 
   WiFi.persistent(false);   // Preferences is the only copy
   WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);   // on by default; makes replies slower, and there is no battery to save
   events.begin(esp_random());   // after the radio is on: a true random number
   WiFi.setHostname(hostname);
   WiFi.setAutoReconnect(true);
