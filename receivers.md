@@ -88,8 +88,30 @@ data pin "transitions randomly with noise" without a signal, and that adding squ
 costs sensitivity and range. A noisy output plus repeat detection is the better trade.
 
 Repeat detection cannot recover a signal the receiver never picked up, though. That
-takes sensitivity and selectivity. It also needs at least two good copies, so a
-transmitter that sends only once or twice suffers when AGC settling spoils the first.
+takes sensitivity and selectivity.
+
+### One-way protocols need redundancy
+
+There is no ACK, so the sender has to allow for a lost message. How depends on what
+it sends:
+
+- **Remotes: repeat at once.** A press happens only once. With three or more copies
+  the first may be garbled while it settles the AGC, and two are left to match. No
+  long preamble needed: NewKAKU has only a short start pulse. On the T3 a single
+  press usually gives 4 (NewKAKU) or 5 (old KAKU) matching copies.
+- **Slowly varying sensors: repeat over time.** The next report replaces a lost one,
+  so one or two copies can do, often with a preamble and a checksum (Oregon). A
+  decoder for these should not wait for a second copy.
+
+A single copy needs another check than repetition, on top of any checksum: **a maximum
+change between two consecutive reports**. +20 °C does not follow -5 °C. Two details:
+
+- Scale the limit with the time since the last accepted report, or a sensor that was
+  out of range for hours is rejected when it comes back.
+- Do not trust the first report blindly, and accept a jump once a second report
+  confirms it. Otherwise one bad first value blocks all the good ones after it.
+
+Not implemented: PulseTape only decodes remotes so far, and asks for two copies.
 
 ---
 
