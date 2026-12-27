@@ -44,14 +44,52 @@ a *cleaner OOK data line*.
 | Receiver | OOK sensitivity | Effort on the T3 | RSSI | FSK | Verdict |
 |---|---|---|---|---|---|
 | **RTL-SDR** | best | (separate SDR host) | yes | yes | bench analysis, not embedded |
-| Analog superhet (SRX882S) | good | trivial — 1 input pin | no | no | ★ optional 2nd source / sensitivity upgrade |
-| Analog superregen (RXB6 etc.) | poor (wide, noisy) | 1 pin + 5V level shift | no | no | avoid |
+| Analog superhet (RXB6, RXB12, SRX882S, Aurel RX-4MM5) | good, differs per module (below) | trivial — 1 input pin (check the supply and output voltage) | some | no | ★ optional 2nd source / sensitivity upgrade |
+| Analog superregen (XY-MK-5V, the generic green board) | poor (wide, noisy) | 1 pin + 5V level shift | no | no | avoid |
 | CC1101 | mediocre | hard — SPI + GDO pins, pin-starved on T3 | yes | yes | only if FSK needed |
 | **SX127x (OOK direct)** | mediocre, workable with right settings | medium — radio init, but DIO2 already on GPIO32 | yes | yes (TX too) | ★ primary on the T3 (no extra hardware) |
 
 Note the SX127x sensitivity caveat is real but **settings-bound**: OOKwiz (below) runs
 SX1278 OOK well by exposing peak-threshold / RxBw / bitrate. The earlier "SX127x is
-bad" reports used a different library's settings.
+bad" reports used a different library's settings. RFLink32 is an example: it calls
+RadioLib's `setGain(6)`, documented as the *lowest* gain with AGC off, while PulseTape
+leaves the AGC on. Range reports based on it say little about this board.
+
+### Superhet modules compared
+
+Datasheet figures. They may not be measured the same way, so a few dB between
+manufacturers proves nothing:
+
+| Module | Sensitivity | IF / receiver bandwidth |
+|---|---|---|
+| Aurel RX-4MM5 | -114 dBm | 300 kHz |
+| SRX882S | -107 dBm at 1 kbps | 200 kHz |
+| SYN470R / SYN480R chip | -107 dBm | 430 kHz |
+
+Hobby range tests, each with its own transmitter, antenna and house:
+
+| Module | Pimatic forum | Espruino forum |
+|---|---|---|
+| RXB6 | 15-20 m, best tested | 25-40 % less than RXB12 |
+| RXB8 | 10-15 m | — |
+| RXB12 | — | best cheap receiver tried |
+| SRX882 (not the S) | < 5 m, "different findings" | 25-40 % less than RXB12 |
+| Aurel AC-RX | < 5 m, not recommended | — |
+| XY-MK-5V (superregen) | < 5 m, not recommended | — |
+
+So "Aurel" is not one receiver: the RX-4MM5 has the best figure on paper, the AC-RX
+did badly in the one test found. No independent test of the RX-4MM5 was found, and
+none of these modules was compared with the SX1278 on our own T3.
+
+### Is a better receiver only about AGC noise?
+
+Partly. Noise in silence is not a reason to pay more: the SYN470R datasheet says its
+data pin "transitions randomly with noise" without a signal, and that adding squelch
+costs sensitivity and range. A noisy output plus repeat detection is the better trade.
+
+Repeat detection cannot recover a signal the receiver never picked up, though. That
+takes sensitivity and selectivity. It also needs at least two good copies, so a
+transmitter that sends only once or twice suffers when AGC settling spoils the first.
 
 ---
 
@@ -64,7 +102,8 @@ bad" reports used a different library's settings.
    captures DIO2 on GPIO32.
 2. **Sensitivity upgrade / second source → external SRX882S on GPIO36.** A good
    analog superhet still edges the SX127x at the margins. Enable it with
-   `-DPULSETAPE_RX_SOURCE_SRX882S` (skips the SX1278 front-end), or run it on a
+   `-DPULSETAPE_RX_SOURCE_SRX882S` (skips the SX1278 front-end; an RXB6 or RXB12
+   should work on the same pin, untested), or run it on a
    *second* RMT channel alongside the SX1278 for receiver diversity, cross-confirmed
    by repeat-matching.
 3. **Transmit → onboard SX1276.** TX is not sensitivity-critical, so the SX1276 is
@@ -168,6 +207,13 @@ reimplemented.
 - OpenMQTTGateway — CC1101 vs SX127x OOK sensitivity:
   https://community.openmqttgateway.com/t/difference-in-receiver-sensibility-cc1101-sx127x/2784 ,
   https://community.openmqttgateway.com/t/testing-cc1101-vs-sx1278-reception-on-esp32-rtl-433-fsk/3225
+- RFLink32 (receiver list, SX1278 setup in `RFLink/1_Radio.cpp`) —
+  https://github.com/cpainchaud/RFLink32
+- Range tests — https://stef-aap.github.io/RFLink-ESP/433%20MHz%20Transceivers.html
+  (quotes the Pimatic forum) , https://github.com/orgs/espruino/discussions/1769
+- Aurel RX-4MM5 datasheet — https://cdn.soselectronic.com/productdata/a2/59/ce38379f/rx-4mm5.pdf
+- SRX882S datasheet — https://d3s5r33r268y59.cloudfront.net/datasheets/2294/2022-01-11-06-20-47/SRX882S_Micropower_superheterodyne_receiver_V1.0.pdf
+- SYN470R datasheet (squelch: section 14.5) — https://pdf.direnc.net/upload/syn470r-datasheet.pdf
 - rtl_433_ESP (CC1101/SX127x port) — https://github.com/NorthernMan54/rtl_433_ESP
 - ESPHome SX127x (OOK→DIO2→RMT path) — https://esphome.io/components/sx127x/
 - OOKwiz (architecture reference, LGPL-3.0 — not copied) — https://github.com/ropg/OOKwiz
